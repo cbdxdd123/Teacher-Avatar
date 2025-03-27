@@ -5,13 +5,44 @@ import json
 
 class TeachingAgent:
     def __init__(self):
+        api_key = os.getenv("DASHSCOPE_API_KEY")
+        if not api_key:
+            raise ValueError("未设置DASHSCOPE_API_KEY环境变量")
+            
         self.client = OpenAI(
-            api_key=os.getenv("DASHSCOPE_API_KEY"),
+            api_key=api_key,
             base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
         )
         self.tts_manager = TTSManager()
     
+    def _check_api_status(self):
+        """检查API状态"""
+        try:
+            response = self.client.chat.completions.create(
+                model="qwen-omni-turbo",
+                messages=[{"role": "user", "content": "测试连接"}],
+                max_tokens=10,
+                stream=True
+            )
+            # 由于是流式响应，我们需要遍历它
+            for chunk in response:
+                if chunk.choices:
+                    content = chunk.choices[0].delta.content
+                    if content:
+                        print(content, end='', flush=True)
+            return True
+        except Exception as e:
+            if "Arrearage" in str(e):
+                raise ValueError("DashScope API账户余额不足，请充值后重试")
+            elif "Access denied" in str(e):
+                raise ValueError("DashScope API访问被拒绝，请检查API密钥是否正确")
+            else:
+                raise ValueError(f"DashScope API访问错误: {str(e)}")
+    
     def teach_section(self, section_content):
+        # 检查API状态
+        self._check_api_status()
+        
         if isinstance(section_content, list):
             if 'slide_number' in section_content[0]:
                 self._teach_ppt_slides(section_content)
@@ -52,11 +83,12 @@ class TeachingAgent:
             请直接进行讲解，不要使用"讲师"、"老师"等称呼，让讲解更加自然流畅。
             """
             
-            if slide.get('image'):
-                prompt += f"\n\n[图片内容已提供，请结合图片进行讲解]"
-            
-            self._process_teaching_response(prompt)
-            self._add_interaction(slide)
+            try:
+                self._process_segment(prompt)
+                self._add_interaction(slide)
+            except Exception as e:
+                print(f"处理幻灯片时出错: {str(e)}")
+                continue
     
     def _teach_pdf_pages(self, pages):
         for page in pages:
@@ -178,10 +210,12 @@ class TeachingAgent:
             self._process_segment(prompt)
     
     def _process_segment(self, prompt):
+        """处理文本段落"""
         try:
             response = self.client.chat.completions.create(
                 model="qwen-omni-turbo",
                 messages=[{"role": "user", "content": prompt}],
+                max_tokens=2048,
                 stream=True
             )
             
@@ -195,8 +229,10 @@ class TeachingAgent:
             self.tts_manager.flush()
         except Exception as e:
             print(f"处理文本段落时出错: {str(e)}")
+            raise
     
     def _add_interaction(self, content):
+        """添加互动问题"""
         prompt = f"""
         基于以下内容，生成2-3个互动问题：
         {json.dumps(content, ensure_ascii=False)}
@@ -208,34 +244,38 @@ class TeachingAgent:
         4. 问题要能检验学生对知识的理解程度
         """
         
-        response = self.client.chat.completions.create(
-            model="qwen-omni-turbo",
-            messages=[{"role": "user", "content": prompt}],
-            stream=True
-        )
-        
-        print("\n\n让我们来进行一些互动练习：")
-        questions = []
-        current_question = ""
-        
-        for chunk in response:
-            if chunk.choices:
-                content = chunk.choices[0].delta.content
-                if content:
-                    print(content, end='', flush=True)
-                    current_question += content
-                    if content.endswith('？') or content.endswith('?'):
-                        questions.append(current_question)
-                        current_question = ""
-        
-        if current_question:
-            questions.append(current_question)
-        
-        for i, question in enumerate(questions, 1):
-            print(f"\n\n问题{i}：{question}")
-            answer = input("请思考并回答（按回车继续）：")
-            if answer:
-                self._evaluate_answer(question, answer, content)
+        try:
+            response = self.client.chat.completions.create(
+                model="qwen-omni-turbo",
+                messages=[{"role": "user", "content": prompt}],
+                max_tokens=2048,
+                stream=True
+            )
+            
+            print("\n\n让我们来进行一些互动练习：")
+            questions = []
+            current_question = ""
+            
+            for chunk in response:
+                if chunk.choices:
+                    content = chunk.choices[0].delta.content
+                    if content:
+                        print(content, end='', flush=True)
+                        current_question += content
+                        if content.endswith('？') or content.endswith('?'):
+                            questions.append(current_question)
+                            self.tts_manager.add_text(current_question)
+                            current_question = ""
+            
+            if current_question:
+                questions.append(current_question)
+                self.tts_manager.add_text(current_question)
+            
+            self.tts_manager.flush()
+            return questions
+        except Exception as e:
+            print(f"生成互动问题时出错: {str(e)}")
+            raise
     
     def _evaluate_answer(self, question, answer, context):
         prompt = f"""

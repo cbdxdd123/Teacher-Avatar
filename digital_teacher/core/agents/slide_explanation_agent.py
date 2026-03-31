@@ -12,7 +12,7 @@ class SlideExplanationAgent:
             api_key=os.getenv("DASHSCOPE_API_KEY"),
             base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
         )
-        self.tts_manager = TTSManager()
+        self.tts_manager = TTSManager(enable_playback=False)
     
     def _call_api(self, prompt):
         """调用API并处理流式响应"""
@@ -133,79 +133,96 @@ class SlideExplanationAgent:
             # 返回默认讲解内容
             return {"content": "这一页讲解了相关的知识点，这与前面的内容有密切联系。"}
     
-    def present_explanation(self, explanation):
-        """呈现讲解内容"""
+    def present_explanation(self, explanation, use_tts=True):
+        """呈现讲解内容
+
+        Args:
+            explanation: 讲解内容字典或字符串
+            use_tts: 是否使用TTS合成语音，默认为True。设为False时可批量收集文本
+        """
         try:
             if isinstance(explanation, dict) and "content" in explanation:
                 content = explanation["content"]
                 print("\n📝 讲解内容")
                 print(content)
-                self.tts_manager.add_text(content)
-                self.tts_manager.flush()
+                if use_tts:
+                    self.tts_manager.add_text(content)
+                    self.tts_manager.flush()
+                return content
             else:
-                # 兼容旧格式
-                # 去除重复标记符号
                 if explanation:
                     for key in explanation:
                         if isinstance(explanation[key], str):
                             explanation[key] = explanation[key].replace("【优化】", "").replace("【重点】", "")
                         elif isinstance(explanation[key], list):
                             explanation[key] = [item.replace("【优化】", "").replace("【重点】", "") for item in explanation[key]]
-                
-                # 1. 呈现开场介绍
+
+                full_text = ""
+
                 if "introduction" in explanation:
                     print("\n📚 介绍")
                     intro_text = explanation["introduction"]
                     print(intro_text)
-                    self.tts_manager.add_text(intro_text)
-                
-                # 2. 呈现主要知识点
+                    full_text += intro_text + "\n"
+                    if use_tts:
+                        self.tts_manager.add_text(intro_text)
+
                 if "main_points" in explanation and explanation["main_points"]:
                     print("\n🔑 主要知识点")
                     for i, point in enumerate(explanation["main_points"]):
                         point_text = f"第{i+1}点：{point}"
                         print(point_text)
-                        self.tts_manager.add_text(point_text)
-                
-                # 3. 呈现例子
+                        full_text += point_text + "\n"
+                        if use_tts:
+                            self.tts_manager.add_text(point_text)
+
                 if "examples" in explanation and explanation["examples"]:
                     print("\n💡 例子")
                     for example in explanation["examples"]:
                         example_text = f"例如：{example}"
                         print(example_text)
-                        self.tts_manager.add_text(example_text)
-                
-                # 4. 呈现与前后内容的联系
+                        full_text += example_text + "\n"
+                        if use_tts:
+                            self.tts_manager.add_text(example_text)
+
                 if "connections" in explanation:
                     print("\n🔄 内容关联")
                     connection_text = explanation["connections"]
                     print(connection_text)
-                    self.tts_manager.add_text(connection_text)
-                
-                # 5. 呈现总结
+                    full_text += connection_text + "\n"
+                    if use_tts:
+                        self.tts_manager.add_text(connection_text)
+
                 if "summary" in explanation:
                     print("\n📝 总结")
                     summary_text = explanation["summary"]
                     print(summary_text)
-                    self.tts_manager.add_text(summary_text)
-                
-                # 6. 呈现互动问题
+                    full_text += summary_text + "\n"
+                    if use_tts:
+                        self.tts_manager.add_text(summary_text)
+
                 if "questions" in explanation and explanation["questions"]:
                     print("\n❓ 思考问题")
                     for question in explanation["questions"]:
                         question_text = f"问题：{question}"
                         print(question_text)
-                        self.tts_manager.add_text(question_text)
-                
-                # 确保所有文本都被处理
-                self.tts_manager.flush()
-        
+                        full_text += question_text + "\n"
+                        if use_tts:
+                            self.tts_manager.add_text(question_text)
+
+                if use_tts:
+                    self.tts_manager.flush()
+
+                return full_text
+
         except Exception as e:
             logger.error(f"呈现讲解内容时出错: {str(e)}")
             error_message = "在呈现内容时遇到了问题，请稍后再试。"
             print(error_message)
-            try:
-                self.tts_manager.add_text(error_message)
-                self.tts_manager.flush()
-            except Exception as inner_e:
-                logger.error(f"尝试发送错误信息时出错: {str(inner_e)}") 
+            if use_tts:
+                try:
+                    self.tts_manager.add_text(error_message)
+                    self.tts_manager.flush()
+                except Exception as inner_e:
+                    logger.error(f"尝试发送错误信息时出错: {str(inner_e)}")
+            return error_message 

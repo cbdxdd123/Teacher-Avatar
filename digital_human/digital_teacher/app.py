@@ -5,9 +5,13 @@ from core.agents.knowledge_graph_agent import KnowledgeGraphAgent
 from core.agents.slide_explanation_agent import SlideExplanationAgent
 from core.agents.course_optimizer_agent import CourseOptimizerAgent
 from core.tts.manager import TTSManager
+from core.integrations.face2face_client import submit_video_task
 import os
 import json
+import shutil
 import logging
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 logging.basicConfig(
     level=logging.INFO,
@@ -47,8 +51,8 @@ def upload_file():
         logger.info(f"开始处理文件: {file.filename}")
         send_message(f"开始处理文件: {file.filename}")
 
-        file_path = os.path.join('uploads', file.filename)
-        os.makedirs('uploads', exist_ok=True)
+        file_path = os.path.join(BASE_DIR, '..', 'uploads', file.filename)
+        os.makedirs(os.path.join(BASE_DIR, '..', 'uploads'), exist_ok=True)
         file.save(file_path)
         logger.info(f"文件已保存到: {file_path}")
         send_message(f"文件已保存到系统，准备分析...")
@@ -121,7 +125,7 @@ def upload_file():
         logger.info("开始批处理合成完整音频...")
         send_message("\n正在合成完整教学音频，请稍等...")
 
-        audio_output_dir = os.path.join('outputs', 'audio')
+        audio_output_dir = os.path.join(BASE_DIR, '..', 'outputs', 'audio')
         os.makedirs(audio_output_dir, exist_ok=True)
         audio_output_path = os.path.join(audio_output_dir, 'teaching_audio.wav')
 
@@ -129,6 +133,20 @@ def upload_file():
         if saved_path:
             logger.info(f"音频已保存到: {saved_path}")
             send_message(f"\n音频已保存到: {saved_path}")
+
+            duix_audio_path = 'd:/Project/teacher-ai/duix_avatar_data/face2face/teaching_audio.wav'
+            os.makedirs(os.path.dirname(duix_audio_path), exist_ok=True)
+            shutil.copy(saved_path, duix_audio_path)
+            logger.info(f"音频已复制到: {duix_audio_path}")
+            send_message(f"\n正在启动视频生成服务...")
+
+            video_result = submit_video_task()
+            if video_result['success']:
+                logger.info(f"视频生成任务已提交，任务码: {video_result['task_code']}")
+                send_message(f"视频生成任务已提交，请稍候...")
+            else:
+                logger.error(f"视频生成任务提交失败: {video_result['error']}")
+                send_message(f"视频生成任务提交失败: {video_result['error']}")
         else:
             logger.warning("音频合成失败")
             send_message("\n音频合成失败")
@@ -157,7 +175,7 @@ def save_audio():
     try:
         logger.info("保存音频接口调用")
 
-        audio_output_dir = os.path.join('outputs', 'audio')
+        audio_output_dir = os.path.join(BASE_DIR, '..', 'outputs', 'audio')
         os.makedirs(audio_output_dir, exist_ok=True)
         audio_output_path = os.path.join(audio_output_dir, 'teaching_audio.wav')
 

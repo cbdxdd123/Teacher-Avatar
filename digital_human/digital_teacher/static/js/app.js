@@ -10,31 +10,14 @@ const app = createApp({
         const socket = io()
         let currentMessage = null
 
-        const videos = ref([])
-        const currentVideo = ref(null)
+        const currentVideo = ref('teaching_video-r.mp4')
         const currentPpt = ref(null)
         const isDark = ref(false)
         const isGeneratingVideo = ref(false)
-        const videoProgress = ref(0)
-        const videoProgressText = ref('准备中...')
+        const videoTimestamp = ref(Date.now())
 
-        const refreshVideos = async () => {
-            try {
-                const response = await fetch('/api/videos')
-                const data = await response.json()
-                if (data.success) {
-                    videos.value = data.videos
-                    if (data.videos.length > 0 && !currentVideo.value) {
-                        currentVideo.value = data.videos[0].name
-                    }
-                }
-            } catch (error) {
-                console.error('获取视频列表失败:', error)
-            }
-        }
-
-        const selectVideo = (name) => {
-            currentVideo.value = name
+        const refreshVideo = () => {
+            videoTimestamp.value = Date.now()
         }
 
         const toggleTheme = () => {
@@ -44,7 +27,6 @@ const app = createApp({
         }
 
         onMounted(() => {
-            refreshVideos()
             const savedTheme = localStorage.getItem('theme')
             if (savedTheme === 'dark') {
                 isDark.value = true
@@ -56,29 +38,21 @@ const app = createApp({
             console.log('已连接到服务器')
         })
 
+        socket.on('video_ready', (data) => {
+            ElMessage.success(data.message || '视频生成完成')
+            isGeneratingVideo.value = false
+            refreshVideo()
+        })
+
         socket.on('video_progress', (data) => {
-            videoProgress.value = data.progress || 0
-            if (data.status === 'starting') {
-                videoProgressText.value = '正在启动...'
-            } else if (data.status === 'submitted') {
-                videoProgressText.value = '任务已提交，等待处理...'
-            } else if (data.status === 'generating') {
-                videoProgressText.value = '视频生成中...'
-            } else if (data.status === 'completed') {
-                videoProgressText.value = '生成完成！'
+            if (data.status === 'completed') {
+                isGeneratingVideo.value = false
             } else if (data.status === 'failed') {
-                videoProgressText.value = '生成失败'
                 isGeneratingVideo.value = false
                 if (data.error) {
                     ElMessage.error(data.error)
                 }
             }
-        })
-
-        socket.on('video_ready', (data) => {
-            ElMessage.success(data.message || '视频生成完成')
-            isGeneratingVideo.value = false
-            refreshVideos()
         })
 
         socket.on('message', (data) => {
@@ -107,8 +81,9 @@ const app = createApp({
         const generateVideo = async () => {
             if (isGeneratingVideo.value) return
             isGeneratingVideo.value = true
-            videoProgress.value = 0
-            videoProgressText.value = '准备中...'
+            let timeoutId = setTimeout(() => {
+                isGeneratingVideo.value = false
+            }, 300000)
             try {
                 const response = await fetch('/api/generate-video', {
                     method: 'POST'
@@ -117,10 +92,21 @@ const app = createApp({
                 if (!data.success) {
                     ElMessage.error(data.error || '视频生成失败')
                     isGeneratingVideo.value = false
+                    clearTimeout(timeoutId)
+                } else {
+                    socket.once('video_ready', () => {
+                        clearTimeout(timeoutId)
+                    })
+                    socket.once('video_progress', (data) => {
+                        if (data.status === 'completed' || data.status === 'failed') {
+                            clearTimeout(timeoutId)
+                        }
+                    });
                 }
             } catch (error) {
                 ElMessage.error('视频生成请求失败')
                 isGeneratingVideo.value = false
+                clearTimeout(timeoutId)
             }
         }
 
@@ -154,16 +140,13 @@ const app = createApp({
             messages,
             fileList,
             isLoading,
-            videos,
             currentVideo,
             currentPpt,
             isDark,
             isGeneratingVideo,
-            videoProgress,
-            videoProgressText,
+            videoTimestamp,
             toggleTheme,
-            refreshVideos,
-            selectVideo,
+            refreshVideo,
             generateVideo,
             handleSuccess,
             handleError,

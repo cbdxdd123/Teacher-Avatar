@@ -12,8 +12,7 @@ def submit_video_task(audio_path=None, video_path=None):
     audio_url = audio_path or AUDIO_OUTPUT_PATH
     video_url = video_path or VIDEO_TEMPLATE_PATH
 
-    import time
-    task_code = f"teaching_{int(time.time())}"
+    task_code = "teaching_video"
 
     param = {
         "audio_url": audio_url,

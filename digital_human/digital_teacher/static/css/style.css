@@ -184,7 +184,7 @@ body {
 }
 
 .ppt-preview-area {
-    flex: 1;
+    flex: 2;
     min-width: 0;
 }
 
@@ -250,6 +250,7 @@ body {
 .video-area {
     flex: 1;
     min-width: 0;
+    max-width: 33.33%;
 }
 
 .video-title {
@@ -266,6 +267,10 @@ body {
     margin-bottom: 15px;
     box-shadow: var(--shadow-md);
     position: relative;
+    width: 100%;
+    max-width: 281px;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 .video-player {
@@ -275,10 +280,6 @@ body {
     transition: transform 0.3s;
 }
 
-.video-player:hover {
-    transform: scale(1.01);
-}
-
 .video-placeholder {
     height: 400px;
     display: flex;
@@ -286,103 +287,11 @@ body {
     justify-content: center;
     align-items: center;
     color: var(--text-tertiary);
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-    border-radius: var(--radius-lg);
 }
 
 .video-placeholder .el-icon {
     color: var(--text-tertiary);
     opacity: 0.5;
-}
-
-.video-list {
-    max-height: 250px;
-    overflow-y: auto;
-    margin-bottom: 15px;
-    padding-right: 8px;
-}
-
-.video-list::-webkit-scrollbar {
-    width: 6px;
-}
-
-.video-list::-webkit-scrollbar-track {
-    background: var(--bg-color);
-    border-radius: var(--radius-sm);
-}
-
-.video-list::-webkit-scrollbar-thumb {
-    background: var(--border-color);
-    border-radius: var(--radius-sm);
-}
-
-.video-list::-webkit-scrollbar-thumb:hover {
-    background: var(--text-tertiary);
-}
-
-.video-item {
-    display: flex;
-    align-items: center;
-    padding: 12px 16px;
-    margin-bottom: 6px;
-    border-radius: var(--radius-md);
-    cursor: pointer;
-    background-color: var(--card-bg);
-    border: 1px solid transparent;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    position: relative;
-    overflow: hidden;
-}
-
-.video-item::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 3px;
-    background: linear-gradient(180deg, var(--primary-color) 0%, var(--accent-color) 100%);
-    opacity: 0;
-    transition: opacity 0.3s;
-}
-
-.video-item:hover {
-    background-color: var(--primary-light);
-    border-color: var(--primary-color);
-    transform: translateX(4px);
-}
-
-.video-item:hover::before {
-    opacity: 1;
-}
-
-.video-item.active {
-    background: linear-gradient(90deg, var(--primary-color) 0%, var(--accent-color) 100%);
-    color: white;
-    border-color: transparent;
-}
-
-.video-item.active .video-name {
-    color: white;
-}
-
-.video-item .video-name {
-    margin-left: 12px;
-    font-size: 14px;
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--text-primary);
-}
-
-.no-videos {
-    text-align: center;
-    padding: 40px 20px;
-    color: var(--text-tertiary);
-    font-size: 14px;
-    background-color: var(--bg-color);
-    border-radius: var(--radius-md);
 }
 
 /* 互动区域 */
@@ -551,10 +460,6 @@ body {
     background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
 }
 
-[data-theme="dark"] .video-item:hover {
-    background-color: #2a3a4a;
-}
-
 [data-theme="dark"] .teacher-message {
     background: linear-gradient(135deg, #1a2a3a 0%, #2b3b50 100%);
     border-left-color: var(--primary-color);
@@ -567,24 +472,6 @@ body {
 
 [data-theme="dark"] .card-header {
     border-bottom-color: var(--border-color);
-}
-
-[data-theme="dark"] .video-list::-webkit-scrollbar-track {
-    background: #1a1a2e;
-}
-
-[data-theme="dark"] .video-item {
-    background-color: #2b2b3a;
-    border-color: #3a3a4a;
-}
-
-[data-theme="dark"] .video-item:hover {
-    background-color: #3a3a4a;
-}
-
-[data-theme="dark"] .no-videos {
-    background-color: #1a1a2e;
-    color: var(--text-tertiary);
 }
 
 [data-theme="dark"] .interaction-content {
@@ -601,14 +488,6 @@ body {
 
 [data-theme="dark"] .card {
     background-color: #2b2b3a;
-}
-
-[data-theme="dark"] .video-list::-webkit-scrollbar-thumb {
-    background: #3a3a4a;
-}
-
-[data-theme="dark"] .video-list::-webkit-scrollbar-thumb:hover {
-    background: #4a4a5a;
 }
 
 [data-theme="dark"] .interaction-content::-webkit-scrollbar-thumb {

@@ -5,7 +5,7 @@ import os
 
 class TTSManager:
     def __init__(self):
-        self.model = "cosyvoice-v1"
+        self.model = "cosyvoice-clone-v1"
         self.voice = "longxiaochun"
 
     def synthesize_batch(self, text, output_path):

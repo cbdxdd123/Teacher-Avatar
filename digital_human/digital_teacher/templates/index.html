@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>数字人教师系统</title>
+    <title>教师数字人</title>
     <link
       rel="stylesheet"
       href="https://unpkg.com/element-plus/dist/index.css"
@@ -13,14 +13,23 @@
   <body>
     <div id="app">
       <header class="header">
-        <h1>数字人教师系统</h1>
+        <div class="header-content">
+          <span class="header-icon">
+            <el-icon size="28"><Monitor /></el-icon>
+          </span>
+          <h1>教师数字人</h1>
+        </div>
+        <button class="theme-toggle" @click="toggleTheme">
+          <el-icon><Moon /></el-icon>
+          <span>{% raw %}{{ isDark ? '浅色' : '深色' }}{% endraw %}</span>
+        </button>
       </header>
 
       <div class="container">
         {% if error %}
         <div class="error-message">
           <el-alert
-            :title="'{{ error }}'"
+            :title="'{% raw %}{{ error }}{% endraw %}'"
             type="error"
             :closable="false"
             show-icon
@@ -50,28 +59,66 @@
           </el-upload>
         </div>
 
-        <div class="interaction-content">
-          <div
-            v-for="(msg, index) in messages"
-            :key="index"
-            :class="['message', msg.type === 'teacher' ? 'teacher-message' : 'student-message']"
-          >
-            <div v-if="msg.isQuestion" class="qa-item">
-              <strong>问题：</strong>
-              <div v-text="msg.content"></div>
+        <div class="content-split">
+          <div class="ppt-preview-area">
+            <h2 class="section-title">PPT预览</h2>
+            <div class="ppt-container">
+              <iframe v-if="currentPpt" :src="'/api/ppt/' + currentPpt" class="ppt-iframe"></iframe>
+              <div v-else class="ppt-placeholder">
+                <el-icon size="60"><Document /></el-icon>
+                <p>暂无PPT预览</p>
+              </div>
             </div>
-            <div v-else v-text="msg.content"></div>
+            <div class="video-generate-section">
+              <el-button
+                type="primary"
+                size="large"
+                @click="generateVideo"
+                :loading="isGeneratingVideo"
+                :disabled="!currentPpt || isGeneratingVideo"
+                class="generate-video-btn"
+              >
+                <el-icon v-if="!isGeneratingVideo"><VideoCamera /></el-icon>
+                <span>{% raw %}{{ isGeneratingVideo ? '视频生成中...' : '生成视频' }}{% endraw %}</span>
+              </el-button>
+              <div v-if="isGeneratingVideo" class="progress-container">
+                <el-progress
+                  :percentage="videoProgress"
+                  :status="videoProgress === 100 ? 'success' : ''"
+                  :stroke-width="10"
+                ></el-progress>
+                <span class="progress-text">{% raw %}{{ videoProgressText }}{% endraw %}</span>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <div class="control-buttons">
-          <el-button
-            type="danger"
-            @click="stopTeaching"
-            :disabled="!isTeaching"
-          >
-            停止教学
-          </el-button>
+          <div class="video-area">
+            <h2 class="video-title">教学视频</h2>
+            <div class="video-player-container">
+              <video v-if="currentVideo" :key="currentVideo" controls class="video-player">
+                <source :src="'/api/video/' + currentVideo" type="video/mp4">
+                您的浏览器不支持视频播放
+              </video>
+              <div v-else class="video-placeholder">
+                <el-icon size="60"><VideoPlay /></el-icon>
+                <p>暂无教学视频</p>
+              </div>
+            </div>
+            <div class="video-list">
+              {% raw %}
+              <div v-for="video in videos" :key="video.name"
+                   :class="['video-item', { active: video.name === currentVideo }]"
+                   @click="selectVideo(video.name)">
+                <el-icon><VideoCamera /></el-icon>
+                <span class="video-name">{{ video.name }}</span>
+              </div>
+              <div v-if="videos.length === 0" class="no-videos">
+                暂无视频文件
+              </div>
+              {% endraw %}
+            </div>
+            <el-button type="primary" @click="refreshVideos" :icon="Refresh" circle style="margin-top: 10px;" title="刷新视频列表"></el-button>
+          </div>
         </div>
       </div>
 

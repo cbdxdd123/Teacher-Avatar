@@ -273,7 +273,7 @@ class TTSManager:
             callback = TTSCallback()
             self.current_callback = callback
             synthesizer = SpeechSynthesizer(
-                model="cosyvoice-v1",
+                model="cosyvoice-clone-v1",
                 voice="longxiaochun",
                 format=AudioFormat.PCM_22050HZ_MONO_16BIT,
                 callback=callback

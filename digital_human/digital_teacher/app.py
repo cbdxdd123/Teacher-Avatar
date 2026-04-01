@@ -5,11 +5,13 @@ from core.agents.knowledge_graph_agent import KnowledgeGraphAgent
 from core.agents.slide_explanation_agent import SlideExplanationAgent
 from core.agents.course_optimizer_agent import CourseOptimizerAgent
 from core.tts.manager import TTSManager
-from core.integrations.face2face_client import submit_video_task
+from core.integrations.face2face_client import submit_video_task, query_video_status
 import os
 import json
 import shutil
 import logging
+import time
+import threading
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -138,36 +140,16 @@ def upload_file():
             os.makedirs(os.path.dirname(duix_audio_path), exist_ok=True)
             shutil.copy(saved_path, duix_audio_path)
             logger.info(f"音频已复制到: {duix_audio_path}")
-            send_message(f"\n正在启动视频生成服务...")
-
-            video_result = submit_video_task()
-            if video_result['success']:
-                logger.info(f"视频生成任务已提交，任务码: {video_result['task_code']}")
-                send_message(f"视频生成任务已提交，请稍候...")
-            else:
-                logger.error(f"视频生成任务提交失败: {video_result['error']}")
-                send_message(f"视频生成任务提交失败: {video_result['error']}")
+            send_message(f"\n音频已准备好，可以手动生成视频了")
         else:
             logger.warning("音频合成失败")
             send_message("\n音频合成失败")
 
         logger.info("教学完成")
-        return jsonify({'success': True, 'message': '文件处理成功', 'audio_path': saved_path})
+        return jsonify({'success': True, 'message': '文件处理成功', 'audio_path': saved_path, 'filename': file.filename})
     except Exception as e:
         logger.error(f"处理过程中出错: {str(e)}", exc_info=True)
         send_message(f"处理过程中出错: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-@app.route('/api/stop', methods=['POST'])
-def stop_teaching():
-    try:
-        logger.info("正在停止教学...")
-        batch_tts_manager.stop()
-        logger.info("教学已停止")
-        send_message("教学已停止")
-        return jsonify({'success': True, 'message': '教学已停止'})
-    except Exception as e:
-        logger.error(f"停止教学时出错: {str(e)}", exc_info=True)
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/api/save_audio', methods=['POST'])
@@ -189,6 +171,137 @@ def save_audio():
     except Exception as e:
         logger.error(f"保存音频时出错: {str(e)}", exc_info=True)
         return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/videos', methods=['GET'])
+def get_videos():
+    try:
+        video_dir = 'd:/Project/teacher-ai/duix_avatar_data/face2face/temp'
+        if not os.path.exists(video_dir):
+            return jsonify({'success': True, 'videos': []})
+
+        videos = []
+        for f in os.listdir(video_dir):
+            if f.endswith('.mp4'):
+                filepath = os.path.join(video_dir, f)
+                videos.append({
+                    'name': f,
+                    'size': os.path.getsize(filepath),
+                    'modified': os.path.getmtime(filepath)
+                })
+        videos.sort(key=lambda x: x['modified'], reverse=True)
+        return jsonify({'success': True, 'videos': videos})
+    except Exception as e:
+        logger.error(f"获取视频列表失败: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/video/<path:filename>', methods=['GET'])
+def get_video(filename):
+    try:
+        video_dir = 'd:/Project/teacher-ai/duix_avatar_data/face2face/temp'
+        video_path = os.path.join(video_dir, filename)
+        if not os.path.exists(video_path):
+            return jsonify({'success': False, 'error': '视频不存在'}), 404
+        from flask import send_file
+        return send_file(video_path, mimetype='video/mp4')
+    except Exception as e:
+        logger.error(f"获取视频失败: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/ppt/<path:filename>', methods=['GET'])
+def get_ppt(filename):
+    try:
+        ppt_dir = 'd:/Project/teacher-ai/digital_human/uploads'
+        ppt_path = os.path.join(ppt_dir, filename)
+        if not os.path.exists(ppt_path):
+            return jsonify({'success': False, 'error': 'PPT不存在'}), 404
+        from flask import send_file
+        ext = filename.lower()
+        if ext.endswith('.pptx'):
+            mimetype = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        elif ext.endswith('.ppt'):
+            mimetype = 'application/vnd.ms-powerpoint'
+        else:
+            mimetype = 'application/octet-stream'
+        return send_file(ppt_path, mimetype=mimetype)
+    except Exception as e:
+        logger.error(f"获取PPT失败: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+video_generation_state = {
+    'is_generating': False,
+    'progress': 0,
+    'task_code': None
+}
+
+def poll_video_generation(task_code):
+    """后台轮询视频生成状态"""
+    global video_generation_state
+    max_attempts = 300
+    for i in range(max_attempts):
+        if not video_generation_state['is_generating']:
+            break
+        try:
+            result = query_video_status(task_code)
+            if result['success']:
+                data = result.get('result', {})
+                status = data.get('status', '')
+                if status == 'success':
+                    video_generation_state['progress'] = 100
+                    socketio.emit('video_progress', {'progress': 100, 'status': 'completed'})
+                    socketio.emit('video_ready', {'message': '视频生成完成'})
+                    break
+                elif status == 'failed':
+                    socketio.emit('video_progress', {'progress': 0, 'status': 'failed', 'error': '视频生成失败'})
+                    break
+            video_generation_state['progress'] = min(95, int((i / max_attempts) * 100))
+            socketio.emit('video_progress', {'progress': video_generation_state['progress'], 'status': 'generating'})
+        except Exception as e:
+            logger.error(f"轮询视频状态失败: {str(e)}")
+        time.sleep(2)
+    video_generation_state['is_generating'] = False
+
+@app.route('/api/generate-video', methods=['POST'])
+def generate_video():
+    global video_generation_state
+    try:
+        if video_generation_state['is_generating']:
+            return jsonify({'success': False, 'error': '视频正在生成中'}), 400
+
+        audio_path = 'd:/Project/teacher-ai/duix_avatar_data/face2face/teaching_audio.wav'
+        if not os.path.exists(audio_path):
+            return jsonify({'success': False, 'error': '音频文件不存在，请先上传PPT'}), 400
+
+        video_generation_state['is_generating'] = True
+        video_generation_state['progress'] = 0
+
+        socketio.emit('video_progress', {'progress': 5, 'status': 'starting'})
+        send_message("正在提交视频生成任务...")
+
+        result = submit_video_task()
+        if result['success']:
+            task_code = result['task_code']
+            video_generation_state['task_code'] = task_code
+            socketio.emit('video_progress', {'progress': 10, 'status': 'submitted', 'task_code': task_code})
+            send_message(f"视频生成任务已提交，任务码: {task_code}")
+            threading.Thread(target=poll_video_generation, args=(task_code,), daemon=True).start()
+            return jsonify({'success': True, 'task_code': task_code, 'message': '视频生成已开始'})
+        else:
+            video_generation_state['is_generating'] = False
+            error_msg = result.get('error', '未知错误')
+            socketio.emit('video_progress', {'progress': 0, 'status': 'failed', 'error': error_msg})
+            send_message(f"视频生成任务提交失败: {error_msg}")
+            return jsonify({'success': False, 'error': error_msg}), 500
+    except Exception as e:
+        video_generation_state['is_generating'] = False
+        logger.error(f"生成视频失败: {str(e)}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/video-progress', methods=['GET'])
+def get_video_progress():
+    return jsonify({
+        'is_generating': video_generation_state['is_generating'],
+        'progress': video_generation_state['progress']
+    })
 
 @socketio.on('connect')
 def handle_connect():

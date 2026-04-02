@@ -1,6 +1,6 @@
 const { createApp, ref, onMounted } = Vue
 const { ElMessage } = ElementPlus
-const { UploadFilled, VideoPlay, VideoCamera, Refresh, Moon, Sunny, Monitor, Document } = ElementPlusIconsVue
+const { UploadFilled, VideoPlay, VideoCamera, Refresh, Moon, Sunny, Monitor, Document, SwitchButton } = ElementPlusIconsVue
 
 const app = createApp({
     setup() {
@@ -24,6 +24,24 @@ const app = createApp({
             isDark.value = !isDark.value
             document.documentElement.setAttribute('data-theme', isDark.value ? 'dark' : 'light')
             localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
+        }
+
+        const logout = async () => {
+            try {
+                const response = await fetch('/api/logout', {
+                    method: 'POST'
+                })
+                const data = await response.json()
+                if (data.success) {
+                    ElMessage.success('已退出登录')
+                    window.location.replace('/login')
+                } else {
+                    ElMessage.error('退出失败')
+                }
+            } catch (error) {
+                console.error('退出失败:', error)
+                ElMessage.error('退出请求失败')
+            }
         }
 
         onMounted(() => {
@@ -146,6 +164,7 @@ const app = createApp({
             isGeneratingVideo,
             videoTimestamp,
             toggleTheme,
+            logout,
             refreshVideo,
             generateVideo,
             handleSuccess,
@@ -154,7 +173,8 @@ const app = createApp({
             VideoCamera,
             Refresh,
             Moon,
-            Sunny
+            Sunny,
+            SwitchButton
         }
     }
 })
@@ -164,6 +184,7 @@ app.component('upload-filled', UploadFilled)
 app.component('video-play', VideoPlay)
 app.component('video-camera', VideoCamera)
 app.component('refresh', Refresh)
+app.component('switch-button', SwitchButton)
 app.component('moon', Moon)
 app.component('sunny', Sunny)
 app.component('monitor', Monitor)

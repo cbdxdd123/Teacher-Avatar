@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>教师数字人</title>
     <link
       rel="stylesheet"
@@ -19,10 +19,13 @@
           </span>
           <h1>教师数字人</h1>
         </div>
-        <button class="theme-toggle" @click="toggleTheme">
-          <el-icon><Moon /></el-icon>
-          <span>{% raw %}{{ isDark ? '浅色' : '深色' }}{% endraw %}</span>
-        </button>
+        <div class="header-actions">
+          <button class="theme-toggle" @click="toggleTheme">
+            <el-icon><Moon /></el-icon>
+            <span>{% raw %}{{ isDark ? '浅色' : '深色' }}{% endraw %}</span>
+          </button>
+          <button class="logout-btn" @click="logout">退出登录</button>
+        </div>
       </header>
 
       <div class="container">

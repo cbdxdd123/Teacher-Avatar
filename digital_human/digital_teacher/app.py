@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify, render_template, redirect, session
 from flask_socketio import SocketIO, emit
 from core.processors.document_processor import DocumentProcessor
 from core.agents.knowledge_graph_agent import KnowledgeGraphAgent
@@ -22,6 +22,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__, template_folder='templates', static_folder='static', static_url_path='')
+app.secret_key = 'your-secret-key-here-change-in-production'
 socketio = SocketIO(app, cors_allowed_origins="*")
 
 doc_processor = DocumentProcessor()
@@ -36,7 +37,36 @@ def send_message(message):
 
 @app.route('/')
 def index():
+    if not session.get('logged_in'):
+        return redirect('/login')
     return render_template('index.html')
+
+@app.route('/login')
+def login_page():
+    return render_template('login.html')
+
+@app.route('/api/login', methods=['POST'])
+def api_login():
+    try:
+        data = request.get_json()
+        username = data.get('username', '')
+        password = data.get('password', '')
+        
+        if username == '123456' and password == '000000':
+            session['logged_in'] = True
+            session['username'] = username
+            return jsonify({'success': True, 'message': '登录成功'})
+        else:
+            return jsonify({'success': False, 'error': '账号或密码错误'}), 401
+    except Exception as e:
+        logger.error(f"登录失败: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/logout', methods=['POST'])
+def api_logout():
+    session.pop('logged_in', None)
+    session.pop('username', None)
+    return jsonify({'success': True, 'message': '退出成功'})
 
 @app.route('/api/upload', methods=['POST'])
 def upload_file():

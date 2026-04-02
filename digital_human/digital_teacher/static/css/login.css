@@ -1,0 +1,250 @@
+/* 登录页面样式 */
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--bg-color) 0%, var(--primary-light) 100%);
+    padding: 20px;
+    position: relative;
+}
+
+.login-page::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image:
+        radial-gradient(circle at 20% 50%, rgba(30, 128, 255, 0.08) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(255, 123, 76, 0.06) 0%, transparent 50%);
+    pointer-events: none;
+}
+
+.login-container {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card-bg);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 48px 40px;
+    position: relative;
+    z-index: 1;
+    animation: slideUp 0.5s ease;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 登录头部 */
+.login-header {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.login-logo {
+    margin-bottom: 16px;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+}
+
+.login-title {
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+}
+
+.login-subtitle {
+    font-size: 14px;
+    color: var(--text-tertiary);
+    margin: 0;
+}
+
+/* 登录表单 */
+.login-form-wrapper {
+    margin-bottom: 24px;
+}
+
+.login-form .el-form-item {
+    margin-bottom: 20px;
+}
+
+.login-form .el-input__wrapper {
+    border-radius: var(--radius-md);
+    box-shadow: 0 0 0 1px var(--border-color) inset;
+    transition: all 0.3s;
+}
+
+.login-form .el-input__wrapper:hover {
+    box-shadow: 0 0 0 1px var(--primary-hover) inset;
+}
+
+.login-form .el-input__wrapper.is-focus {
+    box-shadow: 0 0 0 1px var(--primary-color) inset;
+}
+
+.login-form .el-input__inner {
+    height: 44px;
+    font-size: 15px;
+}
+
+/* 密码显示切换 */
+.password-toggle {
+    cursor: pointer;
+    color: var(--text-tertiary);
+    transition: color 0.3s;
+}
+
+.password-toggle:hover {
+    color: var(--primary-color);
+}
+
+/* 登录选项 */
+.login-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.login-options .el-checkbox {
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.login-options .el-checkbox__label {
+    font-size: 14px;
+}
+
+/* 登录按钮 */
+.login-button {
+    width: 100%;
+    height: 48px;
+    font-size: 16px;
+    font-weight: 500;
+    border-radius: var(--radius-md);
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
+    border: none;
+    transition: all 0.3s;
+}
+
+.login-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(30, 128, 255, 0.4);
+}
+
+.login-button:active {
+    transform: translateY(0);
+}
+
+/* 登录底部 */
+.login-footer {
+    text-align: center;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-color);
+}
+
+.login-footer p {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin: 0;
+}
+
+/* 主题切换按钮 */
+.theme-toggle-login {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-md);
+    transition: all 0.3s;
+    z-index: 10;
+}
+
+.theme-toggle-login:hover {
+    transform: scale(1.1);
+    color: var(--primary-color);
+    box-shadow: var(--shadow-lg);
+}
+
+/* 错误提示动画 */
+.error-shake {
+    animation: shake 0.5s ease;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+    20%, 40%, 60%, 80% { transform: translateX(5px); }
+}
+
+/* 响应式设计 */
+@media (max-width: 480px) {
+    .login-container {
+        padding: 32px 24px;
+        margin: 16px;
+    }
+
+    .login-title {
+        font-size: 24px;
+    }
+
+    .login-subtitle {
+        font-size: 13px;
+    }
+
+    .theme-toggle-login {
+        top: 12px;
+        right: 12px;
+        width: 40px;
+        height: 40px;
+    }
+}
+
+@media (max-width: 360px) {
+    .login-container {
+        padding: 24px 20px;
+    }
+
+    .login-title {
+        font-size: 22px;
+    }
+}
+
+/* 深色模式适配 */
+.dark-mode .login-page {
+    background: linear-gradient(135deg, var(--bg-color) 0%, #1a1a2e 100%);
+}
+
+.dark-mode .login-container {
+    background: var(--card-bg);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+}

@@ -56,27 +56,30 @@
     animation: pulse 2s infinite;
 }
 
+.login-logo-img {
+    max-width: 200px;
+    height: auto;
+    transition: transform 0.3s ease;
+}
+
+.login-logo:hover .login-logo-img {
+    transform: scale(1.05);
+}
+
 @keyframes pulse {
     0%, 100% {
         transform: scale(1);
     }
     50% {
-        transform: scale(1.05);
+        transform: scale(1.02);
     }
 }
 
-.login-title {
-    font-size: 28px;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin-bottom: 8px;
-    letter-spacing: 1px;
-}
-
-.login-subtitle {
-    font-size: 14px;
-    color: var(--text-tertiary);
-    margin: 0;
+/* 响应式 Logo */
+@media (max-width: 480px) {
+    .login-logo-img {
+        max-width: 160px;
+    }
 }
 
 /* 登录表单 */

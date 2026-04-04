@@ -59,34 +59,17 @@ body {
 
 /* 头部 */
 .header {
-    background: linear-gradient(135deg, #1e80ff 0%, #0055cc 100%);
-    color: white;
-    padding: 20px 40px;
+    background: #ffffff;
+    color: var(--text-primary);
+    padding: 16px 40px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-sm);
     position: sticky;
     top: 0;
     z-index: 100;
-    backdrop-filter: blur(10px);
-}
-
-.header::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image:
-        linear-gradient(45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
-        linear-gradient(-45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.03) 75%),
-        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.03) 75%);
-    background-size: 20px 20px;
-    background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
-    pointer-events: none;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .header-content {
@@ -97,24 +80,29 @@ body {
     z-index: 1;
 }
 
-.header-icon {
-    font-size: 28px;
+/* Logo 样式 */
+.header-logo {
+    height: 40px;
+    width: auto;
     filter: drop-shadow(0 1px 2px rgba(0,0,0,0.2));
+    transition: transform 0.3s ease;
 }
 
-.header h1 {
-    font-family: "Source Han Sans SC", "Microsoft YaHei", sans-serif;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: 1px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.2);
+.header-logo:hover {
+    transform: scale(1.05);
 }
 
-.header h1::before {
-    display: none;
+/* 响应式 Logo */
+@media (max-width: 768px) {
+    .header-logo {
+        height: 32px;
+    }
+}
+
+@media (max-width: 480px) {
+    .header-logo {
+        height: 28px;
+    }
 }
 
 /* 主容器 */
@@ -425,10 +413,20 @@ body {
 }
 
 /* 主题切换按钮 */
+/* 头部操作按钮组 */
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    z-index: 1;
+}
+
+/* 主题切换按钮 */
 .theme-toggle {
-    background: rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    color: white;
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
     border-radius: var(--radius-md);
     padding: 8px 16px;
     cursor: pointer;
@@ -441,30 +439,22 @@ body {
 }
 
 .theme-toggle:hover {
-    background: rgba(255, 255, 255, 0.25);
-    border-color: rgba(255, 255, 255, 0.4);
+    background: var(--primary-light);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 4px 12px rgba(30, 128, 255, 0.15);
 }
 
 .theme-toggle:active {
     transform: translateY(0);
 }
 
-/* 头部操作按钮组 */
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    position: relative;
-    z-index: 1;
-}
-
 /* 退出登录按钮 */
 .logout-btn {
-    background: rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    color: white;
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
     border-radius: var(--radius-md);
     padding: 8px 20px;
     cursor: pointer;
@@ -477,10 +467,11 @@ body {
 }
 
 .logout-btn:hover {
-    background: rgba(255, 107, 107, 0.3);
-    border-color: rgba(255, 107, 107, 0.5);
+    background: rgba(255, 107, 107, 0.1);
+    border-color: #ff6b6b;
+    color: #ff6b6b;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(255, 107, 107, 0.2);
+    box-shadow: 0 4px 12px rgba(255, 107, 107, 0.15);
 }
 
 .logout-btn:active {
@@ -489,7 +480,8 @@ body {
 
 /* 深色模式适配 */
 [data-theme="dark"] .header {
-    background: linear-gradient(135deg, #1a2a3a 0%, #2b3b50 100%);
+    background: #1a1a2e;
+    border-bottom-color: var(--border-color);
 }
 
 [data-theme="dark"] .video-placeholder {

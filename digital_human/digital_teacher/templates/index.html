@@ -64,7 +64,14 @@
           <div class="file-preview-area">
             <h2 class="section-title">文件预览</h2>
             <div class="file-container">
-              <iframe v-if="currentFile" :src="'/api/file/' + currentFile" class="file-iframe"></iframe>
+              <!-- PDF使用自定义PDF.js预览器 -->
+              <iframe v-if="currentFile && currentFile.toLowerCase().endsWith('.pdf')" 
+                      :src="'/pdf_viewer?file=' + encodeURIComponent('/api/file/' + encodeURIComponent(currentFile))" 
+                      class="file-iframe"></iframe>
+              <!-- 其他文件使用直接URL -->
+              <iframe v-else-if="currentFile" 
+                      :src="'/api/file/' + encodeURIComponent(currentFile)" 
+                      class="file-iframe"></iframe>
               <div v-else class="file-placeholder">
                 <el-icon size="60"><Document /></el-icon>
                 <p>暂无文件预览</p>

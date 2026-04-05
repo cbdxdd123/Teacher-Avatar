@@ -6,12 +6,14 @@ from core.agents.slide_explanation_agent import SlideExplanationAgent
 from core.agents.course_optimizer_agent import CourseOptimizerAgent
 from core.tts.manager import TTSManager
 from core.integrations.face2face_client import submit_video_task, query_video_status
+from werkzeug.utils import secure_filename
 import os
 import json
 import shutil
 import logging
 import time
 import threading
+import uuid
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -44,6 +46,11 @@ def index():
 @app.route('/login')
 def login_page():
     return render_template('login.html')
+
+@app.route('/pdf_viewer')
+def pdf_viewer():
+    """PDF预览页面"""
+    return render_template('pdf_viewer.html')
 
 @app.route('/api/login', methods=['POST'])
 def api_login():
@@ -80,10 +87,14 @@ def upload_file():
         return jsonify({'success': False, 'error': '没有选择文件'}), 400
 
     try:
-        logger.info(f"开始处理文件: {file.filename}")
-        send_message(f"开始处理文件: {file.filename}")
+        # 获取原始文件名
+        original_filename = file.filename
+        
+        logger.info(f"开始处理文件: {original_filename}")
+        send_message(f"开始处理文件: {original_filename}")
 
-        file_path = os.path.join(BASE_DIR, '..', 'uploads', file.filename)
+        # 使用原始文件名存储
+        file_path = os.path.join(BASE_DIR, '..', 'uploads', original_filename)
         os.makedirs(os.path.join(BASE_DIR, '..', 'uploads'), exist_ok=True)
         file.save(file_path)
         logger.info(f"文件已保存到: {file_path}")
@@ -185,7 +196,7 @@ def upload_file():
             send_message("\n音频合成失败")
 
         logger.info("教学完成")
-        return jsonify({'success': True, 'message': '文件处理成功', 'audio_path': saved_path, 'filename': file.filename})
+        return jsonify({'success': True, 'message': '文件处理成功', 'audio_path': saved_path, 'filename': original_filename})
     except Exception as e:
         logger.error(f"处理过程中出错: {str(e)}", exc_info=True)
         send_message(f"处理过程中出错: {str(e)}")
@@ -274,8 +285,11 @@ def get_file(filename):
         file_ext = os.path.splitext(ext)[1]
         mimetype = mimetypes.get(file_ext, 'application/octet-stream')
         
-        # 对于Office文档，设置inline disposition以便在浏览器中预览
-        return send_file(file_path, mimetype=mimetype)
+        return send_file(
+            file_path, 
+            mimetype=mimetype,
+            as_attachment=False
+        )
     except Exception as e:
         logger.error(f"获取文件失败: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500

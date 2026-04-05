@@ -183,6 +183,16 @@ body {
     font-weight: 600;
 }
 
+.file-name-display {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    background-color: var(--bg-color);
+    border-radius: var(--radius-md);
+    word-break: break-all;
+}
+
 .file-container {
     background-color: var(--card-bg);
     border-radius: var(--radius-lg);

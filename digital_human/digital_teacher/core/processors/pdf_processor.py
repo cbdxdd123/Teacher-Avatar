@@ -1,33 +1,47 @@
 import fitz  # PyMuPDF
-import base64
+
 
 def process_pdf(pdf_path):
-    """处理PDF文件"""
-    doc = fitz.open(pdf_path)
-    content = []
-    
-    for page_number, page in enumerate(doc, 1):
-        page_content = {
-            'page_number': page_number,
-            'text': page.get_text(),
-            'images': [],
-            'page_image': None
-        }
+    """处理PDF文件 - 按实际页面返回内容"""
+    try:
+        doc = fitz.open(pdf_path)
         
-        image_list = page.get_images()
-        for img_index, img in enumerate(image_list):
-            page_content['images'].append({
-                'index': img_index + 1,
-                'xref': img[0],
-                'bbox': img[1],
-                'width': img[2],
-                'height': img[3]
+        pages = []
+        
+        for page_num, page in enumerate(doc, 1):
+            # 提取页面文本
+            text = page.get_text().strip()
+            
+            # 将文本按段落分割
+            paragraphs = [p.strip() for p in text.split('\n') if p.strip()]
+            
+            pages.append({
+                'slide_number': page_num,
+                'title': f'第 {page_num} 页',
+                'content': paragraphs,
+                'notes': '',
+                'image': None
             })
         
-        pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))
-        img_data = pix.tobytes("png")
-        page_content['page_image'] = base64.b64encode(img_data).decode()
+        doc.close()
         
-        content.append(page_content)
-    
-    return content 
+        if not pages:
+            return [{
+                'slide_number': 1,
+                'title': '文档为空',
+                'content': [],
+                'notes': '',
+                'image': None
+            }]
+        
+        return pages
+        
+    except Exception as e:
+        print(f"处理PDF文件失败: {str(e)}")
+        return [{
+            'slide_number': 1,
+            'title': '处理错误',
+            'content': [f'无法读取PDF文件: {str(e)}'],
+            'notes': '',
+            'image': None
+        }]

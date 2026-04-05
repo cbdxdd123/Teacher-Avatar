@@ -89,11 +89,11 @@ def upload_file():
         logger.info(f"文件已保存到: {file_path}")
         send_message(f"文件已保存到系统，准备分析...")
 
-        logger.info("开始处理PPT文件...")
-        send_message("正在分析PPT内容，请稍等...")
+        logger.info("开始处理文件...")
+        send_message("正在分析文件内容，请稍等...")
         content = doc_processor.process_file(file_path)
-        logger.info(f"PPT处理完成，共 {len(content)} 页")
-        send_message(f"PPT分析完成，共 {len(content)} 页")
+        logger.info(f"文件处理完成，共 {len(content)} 页/段")
+        send_message(f"文件分析完成，共 {len(content)} 页/段")
 
         logger.info("开始生成课程上下文描述...")
         send_message("正在分析课程结构，生成上下文描述...")
@@ -101,12 +101,12 @@ def upload_file():
         logger.info("课程上下文描述生成完成")
         send_message("课程结构分析完成！")
 
-        logger.info("开始生成PPT讲解内容...")
+        logger.info("开始生成内容讲解...")
         explanations = []
         for i, slide in enumerate(content):
             progress = int((i+1) / len(content) * 100)
-            logger.info(f"正在处理第 {i+1}/{len(content)} 页PPT")
-            send_message(f"正在生成第 {i+1}/{len(content)} 页PPT的讲解内容... ({progress}%)")
+            logger.info(f"正在处理第 {i+1}/{len(content)} 页/段内容")
+            send_message(f"正在生成第 {i+1}/{len(content)} 页/段内容的讲解... ({progress}%)")
 
             previous_slide = content[i-1] if i > 0 else None
             next_slide = content[i+1] if i < len(content)-1 else None
@@ -115,7 +115,7 @@ def upload_file():
                 slide, course_context, previous_slide, next_slide
             )
             explanations.append(explanation)
-            logger.info(f"第 {i+1} 页PPT讲解内容生成完成")
+            logger.info(f"第 {i+1} 页/段内容讲解生成完成")
 
         logger.info("开始优化课程内容...")
         send_message("正在优化课程内容，提升教学质量...")
@@ -136,12 +136,21 @@ def upload_file():
 
         full_text = ""
         for i, explanation in enumerate(optimized_explanations):
-            logger.info(f"正在讲解第 {i+1}/{len(optimized_explanations)} 页PPT")
-            send_message(f"\n----- 第 {i+1} 页 PPT -----")
+            logger.info(f"正在讲解第 {i+1}/{len(optimized_explanations)} 页/段内容")
+            send_message(f"\n----- 第 {i+1} 页/段内容 -----")
 
-            slide_content = content[i]
-            if not isinstance(slide_content, str):
-                slide_content = str(slide_content)
+            slide_data = content[i]
+            # 处理新的字典格式
+            if isinstance(slide_data, dict):
+                title = slide_data.get('title', '')
+                body_content = slide_data.get('content', [])
+                if isinstance(body_content, list):
+                    body_text = ' '.join(body_content)
+                else:
+                    body_text = str(body_content)
+                slide_content = f"{title} {body_text}".strip()
+            else:
+                slide_content = str(slide_data)
             content_preview = slide_content[:100] if len(slide_content) > 100 else slide_content
             send_message(f"内容: {content_preview}...")
 
@@ -237,24 +246,38 @@ def get_video(filename):
         logger.error(f"获取视频失败: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
-@app.route('/api/ppt/<path:filename>', methods=['GET'])
-def get_ppt(filename):
+@app.route('/api/file/<path:filename>', methods=['GET'])
+def get_file(filename):
+    """通用文件预览API，支持多种文档格式"""
     try:
-        ppt_dir = 'd:/Project/teacher-ai/digital_human/uploads'
-        ppt_path = os.path.join(ppt_dir, filename)
-        if not os.path.exists(ppt_path):
-            return jsonify({'success': False, 'error': 'PPT不存在'}), 404
+        file_dir = 'd:/Project/teacher-ai/digital_human/uploads'
+        file_path = os.path.join(file_dir, filename)
+        if not os.path.exists(file_path):
+            return jsonify({'success': False, 'error': '文件不存在'}), 404
+        
         from flask import send_file
         ext = filename.lower()
-        if ext.endswith('.pptx'):
-            mimetype = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
-        elif ext.endswith('.ppt'):
-            mimetype = 'application/vnd.ms-powerpoint'
-        else:
-            mimetype = 'application/octet-stream'
-        return send_file(ppt_path, mimetype=mimetype)
+        
+        # 定义各种文件类型的mimetype
+        mimetypes = {
+            '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            '.ppt': 'application/vnd.ms-powerpoint',
+            '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            '.doc': 'application/msword',
+            '.pdf': 'application/pdf',
+            '.txt': 'text/plain',
+            '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            '.xls': 'application/vnd.ms-excel'
+        }
+        
+        # 获取文件扩展名
+        file_ext = os.path.splitext(ext)[1]
+        mimetype = mimetypes.get(file_ext, 'application/octet-stream')
+        
+        # 对于Office文档，设置inline disposition以便在浏览器中预览
+        return send_file(file_path, mimetype=mimetype)
     except Exception as e:
-        logger.error(f"获取PPT失败: {str(e)}")
+        logger.error(f"获取文件失败: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 video_generation_state = {

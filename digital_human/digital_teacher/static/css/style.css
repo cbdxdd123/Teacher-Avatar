@@ -171,7 +171,7 @@ body {
     align-items: flex-start;
 }
 
-.ppt-preview-area {
+.file-preview-area {
     flex: 2;
     min-width: 0;
 }
@@ -183,7 +183,7 @@ body {
     font-weight: 600;
 }
 
-.ppt-container {
+.file-container {
     background-color: var(--card-bg);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-md);
@@ -191,13 +191,13 @@ body {
     height: 450px;
 }
 
-.ppt-iframe {
+.file-iframe {
     width: 100%;
     height: 100%;
     border: none;
 }
 
-.ppt-placeholder {
+.file-placeholder {
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -207,7 +207,7 @@ body {
     background: linear-gradient(135deg, var(--card-bg) 0%, var(--bg-color) 100%);
 }
 
-.ppt-placeholder p {
+.file-placeholder p {
     margin-top: 10px;
     font-size: 14px;
 }

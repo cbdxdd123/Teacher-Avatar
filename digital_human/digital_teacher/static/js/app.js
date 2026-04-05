@@ -11,7 +11,7 @@ const app = createApp({
         let currentMessage = null
 
         const currentVideo = ref('teaching_video-r.mp4')
-        const currentPpt = ref(null)
+        const currentFile = ref(null)
         const isDark = ref(false)
         const isGeneratingVideo = ref(false)
         const videoTimestamp = ref(Date.now())
@@ -133,7 +133,7 @@ const app = createApp({
             if (response.success) {
                 ElMessage.success('文件上传成功')
                 if (response.filename) {
-                    currentPpt.value = response.filename
+                    currentFile.value = response.filename
                 }
             } else {
                 ElMessage.error(response.error || '上传失败')
@@ -159,7 +159,7 @@ const app = createApp({
             fileList,
             isLoading,
             currentVideo,
-            currentPpt,
+            currentFile,
             isDark,
             isGeneratingVideo,
             videoTimestamp,
